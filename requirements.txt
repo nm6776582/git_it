@@ -1,0 +1,2 @@
+openai>=1.75,<3
+websockets>=14,<16

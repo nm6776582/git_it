@@ -1,0 +1,22 @@
+name: evidence-loop
+model_api: google-cloud/gemini-3.1-pro-preview
+install: >-
+  uv venv --python 3.12 /opt/harness/venv
+  && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt
+serve: /opt/harness/venv/bin/python {src}/serve.py
+env:
+  MAX_MODEL_CALLS: "64"
+  MAX_TOTAL_TOKENS: "1500000"
+  MAX_OUTPUT_TOKENS: "8192"
+  REVIEW_CALLS: "4"
+  REPAIR_CALLS: "4"
+  ENABLE_REVIEW: "1"
+  CONTEXT_CHARS: "60000"
+  STAGED_WORKFLOW: "1"
+  EARLY_PACKAGE_CALLS: "4"
+  DRAFT_RENDER_TOOL: "1"
+  STOP_AFTER_DRAFT: "0"
+  INSPECTION_REPEAT_LIMIT: "2"
+  REASONING_EFFORT: "low"
+  ENABLE_VISION: "0"
+  PROVISION_NUMERICS: "1"

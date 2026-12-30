@@ -1,0 +1,26 @@
+{
+  "kind": "development_source_release",
+  "runtime_source_commit": "380dae1bcea2281ef488a22eedc09053676a0c14",
+  "runtime_sha256": {
+    "serve.py": "a679d75f0ffc132059611e2cb0255cde995eecea418c62d9d0b7487382f07d02",
+    "harness.py": "cd67aefc4118c6fea133b6cff4f2c0cb6564a291e07806cfdde76721683049a8",
+    "bridge.py": "bd4fdcc6e02372ce7653e14f02ded57fe9f75c9c6ad6cecbc0ec9541ca2d214a",
+    "model.py": "8565973d4256bb4921bbcb86511fdb8646c0e1f1f0f862c034619ff32bedc6bd",
+    "mcp_tools.py": "e51a4e63f235f9ddaf41fb119016e2e0e20e17fdf7dc4bfc97dda308ad9c34cf",
+    "prompts.py": "6706adaf33e538c103cf55ad2f53354c78cad41404340720b150b3549acb9209",
+    "document_tools.py": "4db084787f235fe0862ad5cf0dedf8c433d7d69cd0031f22b50e5a2ea2a21c1a",
+    "completion.py": "4d9528e85b1e05aaa15079686e874ed7370554127f43bc6f66d31a78b6a23ef2",
+    "geometry_tools.py": "646c1a7109706d0af096ddb45b3ca7a1ff6f88ffeafb4b186a79140839df195e",
+    "package_tools.py": "5976a6dd20876bbdc0796b756ed7a16e45957704c8f35df2d75957e5bedbabca",
+    "numerics.py": "1e8729bb7978e8fd17d5890ebc007168b544b39c547fd61560e42b5484d22558",
+    "numerical_tools.py": "fe5033ce7669b5ad3c55b19e2e583ab7b9e3fd32d56479221c0d5d6e87de6dce",
+    "workflow.py": "c0283d08e1dcd7e58096ab717b92d9b67ca435837f1576e95846d33893e3d516",
+    "requirements.txt": "639a42923d76708500c1c2a1b274b069e3677f1c880db16fa33a8b588106f5a7",
+    "LICENSE": "43e75e71f69b4c75b437c9d82af3d0a33dc434515cc5bed476caac1501a34eb7",
+    ".gitignore": "bdeccbeb8f0d2924c873fbf079f22d50cdc798ef338124dd966dbc9f275ae2bf",
+    ".gitattributes": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c"
+  },
+  "public_dev_results_complete": false,
+  "artifact_status": "Pending real complete dev runs; no benchmark artifacts are included",
+  "sponsored_target_tested": false
+}
