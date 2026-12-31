@@ -1,0 +1,13 @@
+{
+  "upstream_kit_commit": "40357c967e22240509792623c54ffd4a61e044d3",
+  "scope": "Setup and transport only; no benchmark grader/input/score changes",
+  "files_sha256": {
+    "resilient-local-setup.patch": "c13a59b8e01548418ed54f3db6071f4e820f1b5d7e6c3424cd9d777fc78b3859",
+    "README.md": "8f6a5bdcfb304bc92ed36affb10c924ed5173fdfca3299727a9b211d37ad80ce",
+    "harbor-amd64-sidecar.patch": "2e3b598c599c927df27554df18258b6e93e6470ca44af4dbf22e8b3b417459b0",
+    "LICENSE-UPSTREAM": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "tests/test_task_image_retry.py": "165cffe52ac2a3f3d01699e3cd0bfc187847a3908f2e8f7ddcfd99c559fba48a",
+    "tests/test_sidecar_platform.py": "35a7efe72d308c921031d67f5c88a280fbd57b05d25f23b9520cca27e2da2d27",
+    "tests/test_resumable_download.py": "d85b92dd5da9f3fedfd58e39c04770b7a5a97f3be032bf254b5f08c965017a51"
+  }
+}

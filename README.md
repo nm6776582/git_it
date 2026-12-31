@@ -85,4 +85,9 @@ Gated original task inputs, private task-specific probes, credentials and local
 working directories are excluded. Artifacts will be included only through the
 official evaluator's export, preserving the actual outputs and failures.
 
-MIT licensed; see LICENSE.
+For the local transport and ARM/amd64 setup repairs and their synthetic checks,
+see [Local kit fixes](docs/local-kit-fixes/README.md). The kit's full-dev runtime
+needs at least 16.25 GB allocated to Docker; our approved setting is 17 GiB.
+
+Software is MIT licensed (LICENSE). Original documentation/research figures are
+CC BY 4.0 (LICENSE-DOCUMENTATION). Upstream kit patch portions retain Apache-2.0.

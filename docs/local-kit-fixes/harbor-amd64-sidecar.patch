@@ -1,0 +1,40 @@
+diff --git a/kit/harbor_docker.py b/kit/harbor_docker.py
+index 300fc6f..0cb6891 100644
+--- a/kit/harbor_docker.py
++++ b/kit/harbor_docker.py
+@@ -28,6 +28,9 @@ from __future__ import annotations
+ import pathlib
+ 
+ from harbor.environments.docker.docker import DockerEnvironment
++from harbor.environments.docker.utils import ensure_docker_image_built
++
++from kit.stack import PLATFORM
+ 
+ COMPOSE_DIR = pathlib.Path(__file__).resolve().parent / "compose"
+ GOST_COMPOSE = COMPOSE_DIR / "docker-compose-egress-gost.yaml"
+@@ -38,6 +41,25 @@ GOST_CONFIG_ENV = "PLEBENCH_EGRESS_GOST_CONFIG"
+ class KitDockerEnvironment(DockerEnvironment):
+   """Harbor Docker environment that overrides the egress sidecar timeout."""
+ 
++  async def _ensure_egress_control_sidecar_image_built(self) -> None:
++    """Build the sidecar for the evaluator platform, including on ARM Macs.
++
++    Harbor 0.20 chooses the Docker daemon architecture explicitly, ignoring
++    DOCKER_DEFAULT_PLATFORM. Compose then requests the kit's linux/amd64 and
++    refuses that native ARM image. The cache key includes the platform, so
++    selecting PLATFORM also keeps the native and evaluator images distinct.
++    """
++    self._env_vars.egress_control_sidecar_image_name = (
++        await ensure_docker_image_built(
++            docker_name=self._EGRESS_CONTROL_SIDECAR_DOCKER_NAME,
++            docker_build_context=self._EGRESS_CONTROL_SIDECAR_CONTEXT_PATH,
++            dockerfile_path=self._egress_control_sidecar_dockerfile_path(),
++            build_args={},
++            platform=PLATFORM,
++            logger=self.logger,
++        )
++    )
++
+   @property
+   def _docker_compose_paths(self) -> list[pathlib.Path]:
+     """Returns Docker Compose file paths, adding the egress gost override."""

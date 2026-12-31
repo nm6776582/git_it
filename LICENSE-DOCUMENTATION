@@ -1,0 +1,12 @@
+Original documentation and research figures
+
+Copyright (c) 2026 Evidence Loop contributors.
+Original README, documentation, research writeup and research figures are
+licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+License: https://creativecommons.org/licenses/by/4.0/
+Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+Attribution: Evidence Loop contributors; cite the project repository.
+
+Software remains separately licensed under MIT (LICENSE). Upstream kit patch
+portions retain Apache-2.0 (docs/local-kit-fixes/LICENSE-UPSTREAM). This notice
+does not license third-party competition inputs or pretrained models.

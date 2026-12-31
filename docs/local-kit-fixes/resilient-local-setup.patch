@@ -1,0 +1,172 @@
+diff --git a/eval/run.py b/eval/run.py
+index 6d2bde4..6e12867 100644
+--- a/eval/run.py
++++ b/eval/run.py
+@@ -816,23 +816,41 @@ def download_tasks(
+         " this repository, which installs it"
+     ) from None
+   where = f"https://huggingface.co/datasets/{repo}"
+-  try:
+-    snapshot_download(
+-        repo_id=repo,
+-        repo_type="dataset",
+-        revision=revision,
+-        local_dir=dest,
+-        token=token or None,
+-        allow_patterns=[f"tasks/{t}/**" for t in ids],
+-    )
+-  except RevisionNotFoundError:
+-    raise RevisionGone(
+-        f"{where} has no revision {revision} any more (its history was"
+-        " rewritten since)"
+-    ) from None
+-  # huggingface_hub exceptions do not share a single base class.
+-  except Exception as exc:  # pylint: disable=broad-exception-caught
+-    raise _hub_failure(exc, where, token) from None
++  for attempt in range(3):
++    try:
++      snapshot_download(
++          repo_id=repo,
++          repo_type="dataset",
++          revision=revision,
++          local_dir=dest,
++          token=token or None,
++          allow_patterns=[f"tasks/{t}/**" for t in ids],
++          max_workers=2,
++      )
++      return
++    except RevisionNotFoundError:
++      raise RevisionGone(
++          f"{where} has no revision {revision} any more (its history was"
++          " rewritten since)"
++      ) from None
++    # Resume the same pinned files after a transport fault. The hub client
++    # retains its normal HTTP rate-limit/backoff handling and file validation.
++    except Exception as exc:  # pylint: disable=broad-exception-caught
++      status = getattr(getattr(exc, "response", None), "status_code", None)
++      transient = status in (408, 429, 500, 502, 503, 504) or type(exc).__name__ in (
++          "RemoteProtocolError", "ReadTimeout", "ConnectTimeout", "ConnectError",
++          "ConnectionError", "TimeoutError", "ReadError",
++      )
++      if transient and attempt < 2:
++        delay = (15, 30)[attempt]
++        print(
++            f"dev download interrupted ({type(exc).__name__}); retaining partial"
++            f" files and retrying the pinned revision in {delay}s",
++            flush=True,
++        )
++        time.sleep(delay)
++        continue
++      raise _hub_failure(exc, where, token) from None
+ 
+ 
+ def resolve_tasks(
+@@ -909,9 +927,10 @@ def resolve_tasks(
+       )
+       for t in stale:
+         _finished(cache, t).unlink(missing_ok=True)
+-        shutil.rmtree(found[t], ignore_errors=True)
+-      download_tasks(repo, revision, stale, cache, token)
+-      for t in stale:
++        # Keep partial files and the hub's local download metadata for this
++        # immutable revision. Commit completion separately per task, so a later
++        # task's network failure cannot erase already finished downloads.
++        download_tasks(repo, revision, [t], cache, token)
+         if not (found[t] / "task.toml").is_file():
+           raise TasksError(
+               f"{t}: the dataset at commit {revision[:12]} holds no task folder"
+@@ -1194,6 +1213,24 @@ def task_image(task: pathlib.Path) -> str:
+     return _built(task, env_dir, tag)
+ 
+ 
++def transient_image_build(output: str) -> bool:
++  """Recognizes transport failures without retrying invalid builds or auth."""
++  text = output.lower()
++  if any(value in text for value in (
++      "401 unauthorized", "403 forbidden", "authentication required",
++      "permission denied", "access denied",
++  )):
++    return False
++  return any(value in text for value in (
++      "tls close_notify", "unexpected-eof", "unexpected eof",
++      "connection reset", "peer closed connection", "error decoding response body",
++      "request or response body error", "temporary failure in name resolution",
++      "network is unreachable", "tls handshake timeout", "toomanyrequests",
++      "429 too many requests", "502 bad gateway", "503 service unavailable",
++      "504 gateway timeout",
++  ))
++
++
+ def _built(task: pathlib.Path, env_dir: pathlib.Path, tag: str) -> str:
+   """Builds `tag` from `env_dir` if not already present in Docker.
+ 
+@@ -1209,10 +1246,13 @@ def _built(task: pathlib.Path, env_dir: pathlib.Path, tag: str) -> str:
+     ImageNotBuilt: If the image build fails or times out.
+   """
+   inspected = subprocess.run(
+-      ["docker", "image", "inspect", tag], capture_output=True, check=False
++      ["docker", "image", "inspect", "--format", "{{.Os}}/{{.Architecture}}", tag],
++      capture_output=True, text=True, check=False
+   )
+-  if inspected.returncode == 0:
++  if inspected.returncode == 0 and inspected.stdout.strip() == stack.PLATFORM:
+     return tag
++  if inspected.returncode == 0:
++    print(f"{task.name}: cached image has another platform; rebuilding for {stack.PLATFORM}", flush=True)
+   # Allow at least LOCAL_BUILD_SEC for cold local builds that pull base layers.
+   limit = max(
+       float(
+@@ -1226,25 +1266,35 @@ def _built(task: pathlib.Path, env_dir: pathlib.Path, tag: str) -> str:
+       f" {limit / 60:.0f} min) ...",
+       flush=True,
+   )
+-  try:
+-    r = subprocess.run(
+-        ["docker", "build", "-q", "-t", tag, str(env_dir)],
+-        capture_output=True,
+-        text=True,
+-        timeout=limit,
+-        env={**os.environ, "DOCKER_BUILDKIT": "1"},
+-        check=False,
+-    )
+-  except subprocess.TimeoutExpired:
+-    raise ImageNotBuilt(
+-        task.name, f"its image did not build within {limit:.0f} s"
+-    ) from None
+-  if r.returncode != 0:
+-    raise ImageNotBuilt(
+-        task.name,
+-        f"its image did not build: {(r.stderr or r.stdout)[-800:]}",
++  for attempt in range(3):
++    try:
++      r = subprocess.run(
++          ["docker", "build", "--platform", stack.PLATFORM, "-q", "-t", tag, str(env_dir)],
++          capture_output=True,
++          text=True,
++          timeout=limit,
++          env={**stack.docker_env(), "DOCKER_BUILDKIT": "1"},
++          check=False,
++      )
++      if r.returncode == 0:
++        return tag
++      output = r.stderr or r.stdout or ""
++      transient = transient_image_build(output)
++      reason = f"its image did not build: {output[-800:]}"
++    except subprocess.TimeoutExpired:
++      transient = True
++      reason = f"its image did not build within {limit:.0f} s"
++    if not transient or attempt == 2:
++      raise ImageNotBuilt(task.name, reason) from None
++    delay = (15, 30)[attempt]
++    print(
++        f"{task.name}: transient image setup failure; preserving Docker cache"
++        f" and retrying the identical build in {delay}s"
++        f" (attempt {attempt + 2}/3, unchanged {limit:.0f}s build limit)",
++        flush=True,
+     )
+-  return tag
++    time.sleep(delay)
++  raise AssertionError("Unreachable image retry state")
+ 
+ 
+ def fresh_copy(src: pathlib.Path, target: pathlib.Path) -> None:
